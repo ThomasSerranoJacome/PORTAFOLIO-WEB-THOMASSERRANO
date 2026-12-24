@@ -18,15 +18,22 @@
 
       let visitDay = localDay();
       const previousDay = history.state?.portfolioDay;
+      const returningAnotherDay = Boolean(previousDay && previousDay !== visitDay);
+      history.scrollRestoration = 'manual';
 
       function resetToTop() {
-        history.scrollRestoration = 'manual';
         history.replaceState({ ...history.state, portfolioDay: visitDay }, '', location.pathname + location.search);
         window.scrollTo(0, 0);
       }
 
-      if (previousDay && previousDay !== visitDay) resetToTop();
-      history.replaceState({ ...history.state, portfolioDay: visitDay }, '');
+      if (returningAnotherDay) {
+        resetToTop();
+        window.addEventListener('pageshow', () => {
+          window.requestAnimationFrame(() => window.scrollTo(0, 0));
+        }, { once: true });
+      } else {
+        history.replaceState({ ...history.state, portfolioDay: visitDay }, '');
+      }
       if (!location.hash) document.documentElement.classList.add('play-entrance');
 
       function checkDay() {
@@ -42,6 +49,7 @@
         if (!document.hidden) checkDay();
       });
       window.addEventListener('hashchange', () => {
+        history.scrollRestoration = 'manual';
         history.replaceState({ ...history.state, portfolioDay: visitDay }, '');
       });
     })();
