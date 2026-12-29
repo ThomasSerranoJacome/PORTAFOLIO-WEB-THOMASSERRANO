@@ -438,9 +438,8 @@ button:disabled { cursor: default; }
 .profile-stage[data-current] { border-left-color: var(--accent); }
 .profile-stage h3 { font: 750 clamp(1.35rem, 2.8vw, 2.35rem)/1.1 var(--display); letter-spacing: -.035em; }
 .profile-stage p { margin-top: .35rem; color: var(--muted); }
-.profile-stage a, .profile-offline a { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .4rem; color: var(--accent); font-weight: 700; }
-.profile-offline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-top: .5rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .55rem; }
-.profile-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.profile-stage a, .profile-links a { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .4rem; color: var(--accent); font-weight: 700; }
+.profile-links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: .5rem; border-top: 1px solid var(--line); padding-top: .55rem; }
 
 @media (min-width: 48rem) and (min-height: 43rem) and (prefers-reduced-motion: no-preference) {
   .profile-runway[data-interactive] .profile-deck { position: sticky; top: var(--section-offset); }
