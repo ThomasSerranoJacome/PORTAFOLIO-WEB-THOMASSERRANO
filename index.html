@@ -83,7 +83,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261224-16">
+  <link rel="stylesheet" href="./styles.css?v=20261224-17">
   <link rel="stylesheet" href="./projects.css?v=20261224-8">
   <script src="./main.js?v=20261224-12" defer></script>
   <script src="./projects.js?v=20261224-8" defer></script>
@@ -95,7 +95,7 @@
     <a class="brand" href="#inicio" aria-label="Thomas Serrano, inicio">TS<span>.</span></a>
     <nav aria-label="Navegación principal">
       <a href="#proyectos">Proyectos</a>
-      <a href="#sobre-mi">Sobre mí</a>
+      <a href="#sobre-mi">Perfil</a>
       <a href="#laboratorio">Laboratorio</a>
     </nav>
     <a class="header-contact" href="#contacto">Contacto <span aria-hidden="true">↗</span></a>
@@ -237,14 +237,27 @@
     </section>
 
     <section class="about wrap" id="sobre-mi" aria-labelledby="about-title">
-      <div class="profile-runway">
+      <header class="section-heading"><h2 id="about-title">Sobre Thomas</h2></header>
+      <div class="profile-overview">
+        <div class="profile-bio">
+          <p>Thomas Serrano Jácome vive en Bucaramanga. Le gusta aprender probando y resolver los problemas por partes hasta entender qué está pasando.</p>
+          <p>En su tiempo libre juega fútbol, va al gimnasio y le gustan las motos.</p>
+          <a class="profile-link" href="https://github.com/ThomasSerranoJacome">Perfil en GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="profile-education">
+          <h3>Formación</h3>
+          <ul>
+            <li><strong>Desarrollo de Software</strong><span>Campuslands · Desde <time datetime="2026-02">febrero de 2026</time></span></li>
+            <li><strong>Técnico en Gestión Empresarial</strong><span>Finalizado en <time datetime="2025">2025</time></span></li>
+          </ul>
+        </div>
+      </div>
+
+      <section class="profile-runway" aria-labelledby="profile-work-title">
         <div class="profile-deck">
-          <header class="section-heading profile-heading">
-            <h2 id="about-title">Sobre mí</h2>
-            <div class="profile-intro">
-              <p>Soy Thomas y vivo en Bucaramanga. Me gusta aprender probando. Cuando algo se complica, voy por partes hasta entender qué está pasando. En mi tiempo libre juego fútbol, voy al gym y me gustan las motos.</p>
-              <p class="profile-education">Estudio Desarrollo de Software en <strong>Campuslands</strong> desde febrero de 2026. En 2025 terminé mi formación técnica en Gestión Empresarial.</p>
-            </div>
+          <header class="profile-work-heading">
+            <h3 id="profile-work-title">Trabajo en proyectos</h3>
+            <a class="profile-link" href="./setup.html">Ver su setup <span aria-hidden="true">↗</span></a>
           </header>
           <div class="profile-layout">
             <div class="profile-visual">
@@ -279,27 +292,23 @@
             </div>
             <ol class="profile-stages">
               <li class="profile-stage" id="perfil-backend">
-                <h3>Backend</h3>
-                <p>Empecé con Python haciendo un simulador de gastos. En CampusTech Hub desarrollé la API de talleres con Java y Spring Boot y la conecté a PostgreSQL.</p>
-                <a href="https://github.com/ThomasSerranoJacome/CampusTech_hub/blob/main/docs/README-Thomas.md">Ver mi aporte en CampusTech <span aria-hidden="true">↗</span></a>
+                <h4>Backend</h4>
+                <p>Empezó con un simulador de gastos en Python. En CampusTech Hub desarrolló la API de talleres con Java y Spring Boot y la conectó a PostgreSQL.</p>
+                <a href="https://github.com/ThomasSerranoJacome/CampusTech_hub/blob/main/docs/README-Thomas.md">Ver su aporte en CampusTech <span aria-hidden="true">↗</span></a>
               </li>
               <li class="profile-stage" id="habilidades">
-                <h3>Datos</h3>
-                <p>Preparé el diagrama de la base de datos de CampusTech Hub. Uso DBeaver con PostgreSQL y MySQL, y estoy explorando cómo conectar APIs y bases de datos con n8n.</p>
+                <h4>Datos</h4>
+                <p>Preparó el diagrama de la base de datos de CampusTech Hub. Usa DBeaver con PostgreSQL y MySQL y está aprendiendo a conectar APIs y bases de datos con n8n.</p>
               </li>
               <li class="profile-stage" id="perfil-pruebas">
-                <h3>Pruebas en equipo</h3>
-                <p>En el hackatón de Campuslands aporté datos oficiales a Campus Pulse y probé cruces de horarios en las reservas. En CampusTech probé la API con Swagger y confirmé en DBeaver que los talleres se guardaban.</p>
+                <h4>Pruebas en equipo</h4>
+                <p>En el hackatón de Campuslands aportó datos oficiales a Campus Pulse y probó qué pasaba cuando se cruzaban dos reservas. En CampusTech probó la API con Swagger y comprobó en DBeaver que los talleres se guardaban.</p>
                 <a href="#campus-pulse">Probar la demo <span aria-hidden="true">↑</span></a>
               </li>
             </ol>
           </div>
-          <div class="profile-links">
-            <a href="https://github.com/ThomasSerranoJacome">Mi perfil de GitHub <span aria-hidden="true">↗</span></a>
-            <a href="./setup.html">Explorar mi setup <span aria-hidden="true">↗</span></a>
-          </div>
         </div>
-      </div>
+      </section>
     </section>
 
     <section class="lab wrap" id="laboratorio" aria-labelledby="lab-title">
