@@ -43,6 +43,17 @@ portrait.addEventListener('pointerleave', () => {
   artifact.setAttribute('data-motion-ready', '');
 }
 
+if ('IntersectionObserver' in window) {
+  const timeline = document.querySelector('.education-timeline');
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    timeline.setAttribute('data-revealed', '');
+    observer.disconnect();
+  }, { threshold: .3 });
+  timeline.setAttribute('data-motion-ready', '');
+  observer.observe(timeline);
+}
+
 {
   const header = document.querySelector('.site-header');
   const navigation = [...header.querySelectorAll('nav a, .header-contact')];
