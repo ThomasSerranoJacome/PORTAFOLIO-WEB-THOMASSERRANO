@@ -83,7 +83,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261224-14">
+  <link rel="stylesheet" href="./styles.css?v=20261224-15">
   <link rel="stylesheet" href="./projects.css?v=20261224-8">
   <script src="./main.js?v=20261224-12" defer></script>
   <script src="./projects.js?v=20261224-8" defer></script>
@@ -239,7 +239,13 @@
     <section class="about wrap" id="sobre-mi" aria-labelledby="about-title">
       <div class="profile-runway">
         <div class="profile-deck">
-          <header class="section-heading"><h2 id="about-title">Sobre mí</h2></header>
+          <header class="section-heading profile-heading">
+            <h2 id="about-title">Sobre mí</h2>
+            <div class="profile-intro">
+              <p>Soy Thomas, de Bucaramanga. Estudio Desarrollo de Software en <strong>Campuslands</strong> desde febrero de 2026. Empecé con un simulador de gastos en Python y hoy me interesa lo que pasa detrás de una app, desde la API hasta los datos que guarda.</p>
+              <p class="profile-education">También soy técnico en Gestión Empresarial desde 2025.</p>
+            </div>
+          </header>
           <div class="profile-layout">
             <div class="profile-visual">
               <div class="workbench-viewport">
@@ -274,21 +280,27 @@
             <ol class="profile-stages">
               <li class="profile-stage" id="perfil-backend">
                 <h3>Backend</h3>
-                <p>Practico APIs con Java y Spring Boot.</p>
-                <a href="https://github.com/ThomasSerranoJacome/CampusTech_hub">Ver CampusTech <span aria-hidden="true">↗</span></a>
+                <p>En CampusTech Hub desarrollé la API para consultar y administrar talleres. La hice con Java y Spring Boot y la conecté a PostgreSQL.</p>
+                <a href="https://github.com/ThomasSerranoJacome/CampusTech_hub/blob/main/docs/README-Thomas.md">Ver mi aporte en CampusTech <span aria-hidden="true">↗</span></a>
               </li>
               <li class="profile-stage" id="habilidades">
                 <h3>Datos</h3>
-                <p>Trabajo con PostgreSQL y MySQL.</p>
+                <p>Preparé el diagrama de la base de datos de CampusTech Hub. Uso DBeaver con PostgreSQL y MySQL, y estoy explorando cómo conectar APIs y bases de datos con n8n.</p>
               </li>
               <li class="profile-stage" id="perfil-pruebas">
                 <h3>Pruebas en equipo</h3>
-                <p>En Campus Pulse aporté datos y probé escenarios de fechas.</p>
+                <p>En el hackatón de Campuslands aporté datos oficiales a Campus Pulse y probé cruces de horarios en las reservas. En CampusTech probé la API con Swagger y confirmé en DBeaver que los talleres se guardaban.</p>
                 <a href="#campus-pulse">Probar la demo <span aria-hidden="true">↑</span></a>
               </li>
             </ol>
           </div>
-          <div class="profile-offline"><p>Fuera del código, fútbol, motos y gym.</p><a href="./setup.html">Explorar mi setup <span aria-hidden="true">↗</span></a></div>
+          <div class="profile-offline">
+            <p>Fuera del código, me gustan el fútbol, las motos y el gym.</p>
+            <div class="profile-links">
+              <a href="https://github.com/ThomasSerranoJacome">Mi perfil de GitHub <span aria-hidden="true">↗</span></a>
+              <a href="./setup.html">Explorar mi setup <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
         </div>
       </div>
     </section>

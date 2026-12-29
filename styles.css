@@ -308,6 +308,9 @@ button:disabled { cursor: default; }
 .about { padding-block: clamp(3rem, 7vw, 5.5rem) clamp(2.5rem, 5vw, 4rem); }
 .profile-runway { scroll-margin-block-start: var(--section-offset); }
 .profile-deck { background: var(--page); }
+.profile-heading { flex-wrap: wrap; align-items: start; gap: .75rem 1.5rem; }
+.profile-intro { flex: 1 1 20rem; max-width: 38rem; }
+.profile-education { margin-top: .35rem; color: var(--muted); font-size: .9rem; }
 
 .profile-layout {
   display: grid;
@@ -437,6 +440,7 @@ button:disabled { cursor: default; }
 .profile-stage p { margin-top: .35rem; color: var(--muted); }
 .profile-stage a, .profile-offline a { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .4rem; color: var(--accent); font-weight: 700; }
 .profile-offline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-top: .5rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .55rem; }
+.profile-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 
 @media (min-width: 48rem) and (min-height: 43rem) and (prefers-reduced-motion: no-preference) {
   .profile-runway[data-interactive] .profile-deck { position: sticky; top: var(--section-offset); }
