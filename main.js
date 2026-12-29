@@ -2,6 +2,185 @@
 
 document.querySelector('#year').textContent = String(new Date().getFullYear());
 
+const portrait = document.querySelector('.portrait');
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+let portraitBounds;
+portrait.addEventListener('pointerenter', () => { portraitBounds = portrait.getBoundingClientRect(); });
+portrait.addEventListener('pointermove', (event) => {
+  if (!finePointer.matches || !portraitBounds) return;
+  const positionX = (event.clientX - portraitBounds.left) / portraitBounds.width - .5;
+  const positionY = (event.clientY - portraitBounds.top) / portraitBounds.height - .5;
+  portrait.style.setProperty('--portrait-x', `${-positionY * 6}deg`);
+  portrait.style.setProperty('--portrait-y', `${positionX * 6}deg`);
+});
+portrait.addEventListener('pointerleave', () => {
+  portrait.style.removeProperty('--portrait-x');
+  portrait.style.removeProperty('--portrait-y');
+});
+
+{
+  const artifact = document.querySelector('#hero-artifact');
+  const control = artifact.querySelector('button');
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const syncMotionControl = () => { control.hidden = prefersReduced.matches; };
+  syncMotionControl();
+  prefersReduced.addEventListener('change', syncMotionControl);
+
+  control.addEventListener('click', () => {
+    const paused = artifact.toggleAttribute('data-paused');
+    const label = paused ? 'Reanudar figura 3D' : 'Pausar figura 3D';
+    control.setAttribute('aria-label', label);
+    control.title = label;
+    control.querySelector('span').textContent = paused ? '▶' : 'Ⅱ';
+  });
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      artifact.toggleAttribute('data-offscreen', !entry.isIntersecting);
+    });
+    observer.observe(artifact);
+  }
+  artifact.setAttribute('data-motion-ready', '');
+}
+
+{
+  const header = document.querySelector('.site-header');
+  const navigation = [...header.querySelectorAll('nav a, .header-contact')];
+  const sections = navigation.map((link) => document.getElementById(link.hash.slice(1)));
+  const profile = document.querySelector('.profile-runway');
+  const deck = profile.querySelector('.profile-deck');
+  const workbench = profile.querySelector('.workbench');
+  const lightSwitch = profile.querySelector('.workbench-light');
+  const steps = [...profile.querySelectorAll('.profile-stage')];
+  const picker = profile.querySelector('.profile-picker');
+  const buttons = [...picker.querySelectorAll('button')];
+  const pinned = window.matchMedia('(min-width: 48rem) and (min-height: 43rem) and (prefers-reduced-motion: no-preference)');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let currentSection;
+  let currentStep;
+  let pickedAtPhase;
+  let sceneAnimation;
+  let framePending = false;
+
+  lightSwitch.hidden = false;
+  lightSwitch.addEventListener('click', () => {
+    const warm = workbench.dataset.light !== 'warm';
+    workbench.dataset.light = warm ? 'warm' : 'cool';
+    lightSwitch.setAttribute('aria-pressed', String(warm));
+  });
+
+  function scrollPhase() {
+    const travel = profile.clientHeight - deck.offsetHeight;
+    if (!pinned.matches || travel <= 0) return 0;
+    const distance = deck.getBoundingClientRect().top - profile.getBoundingClientRect().top;
+    return Math.max(0, Math.min(steps.length - 1, Math.floor(distance / travel * steps.length)));
+  }
+
+  function selectStep(index, animate = true) {
+    if (currentStep === index) return;
+    const direction = index > currentStep ? 1 : -1;
+    const focusWasInside = steps[currentStep]?.contains(document.activeElement);
+    currentStep = index;
+    steps.forEach((step, stepIndex) => {
+      const active = index === stepIndex;
+      step.toggleAttribute('data-current', active);
+      step.inert = !active;
+      buttons[stepIndex].setAttribute('aria-pressed', String(active));
+    });
+    if (focusWasInside) buttons[index].focus({ preventScroll: true });
+
+    const box = workbench.getBoundingClientRect();
+    const visible = box.top < window.innerHeight && box.bottom > 0;
+    if (!animate || !visible || reduceMotion.matches || typeof workbench.animate !== 'function') {
+      sceneAnimation?.cancel();
+      workbench.dataset.stage = String(index);
+      return;
+    }
+
+    const style = getComputedStyle(workbench);
+    const currentPose = { transform: style.transform, opacity: style.opacity };
+    sceneAnimation?.cancel();
+    const outgoing = workbench.animate([
+      currentPose,
+      { transform: `translateX(${direction * -39}%) rotateY(${direction * -38}deg) scale(.83)`, opacity: 0 }
+    ], { duration: 195, easing: 'ease-in', fill: 'forwards' });
+    sceneAnimation = outgoing;
+    outgoing.onfinish = () => {
+      if (sceneAnimation !== outgoing) return;
+      workbench.dataset.stage = String(index);
+      outgoing.cancel();
+      sceneAnimation = workbench.animate([
+        { transform: `translateX(${direction * 44}%) rotateY(${direction * 36}deg) scale(.86)`, opacity: 0 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 420, easing: 'cubic-bezier(.16, .78, .28, 1)' });
+    };
+  }
+
+  function updateReadingPosition() {
+    framePending = false;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
+    const headerEdge = header.getBoundingClientRect().bottom;
+    const sectionIndex = progress >= .999
+      ? sections.length - 1
+      : sections.findLastIndex((section) => section.getBoundingClientRect().top <= headerEdge + 44);
+    header.style.setProperty('--reading-progress', progress.toFixed(4));
+    if (sectionIndex !== currentSection) {
+      currentSection = sectionIndex;
+      navigation.forEach((link, index) => {
+        if (index === sectionIndex) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    if (pinned.matches) {
+      const next = scrollPhase();
+      if (pickedAtPhase !== next) {
+        pickedAtPhase = undefined;
+        selectStep(next);
+      }
+    }
+  }
+
+  function scheduleReadingUpdate() {
+    if (framePending) return;
+    framePending = true;
+    window.requestAnimationFrame(updateReadingPosition);
+  }
+
+  window.addEventListener('scroll', scheduleReadingUpdate, { passive: true });
+  window.addEventListener('resize', scheduleReadingUpdate);
+  window.addEventListener('pageshow', scheduleReadingUpdate);
+
+  function openProfileLink() {
+    const linkStep = steps.findIndex((step) => '#' + step.id === location.hash);
+    if (linkStep < 0) return;
+    profile.scrollIntoView({ behavior: 'instant' });
+    pickedAtPhase = scrollPhase();
+    selectStep(linkStep, false);
+  }
+
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    pickedAtPhase = scrollPhase();
+    selectStep(index);
+  }));
+  picker.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    const button = event.target.closest('button');
+    if (!button) return;
+    const next = (buttons.indexOf(button) + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length;
+    event.preventDefault();
+    buttons[next].click();
+    buttons[next].focus({ preventScroll: true });
+  });
+  pinned.addEventListener('change', () => { pickedAtPhase = scrollPhase(); });
+  window.addEventListener('hashchange', openProfileLink);
+  selectStep(0, false);
+  picker.hidden = false;
+  profile.setAttribute('data-interactive', '');
+  openProfileLink();
+  scheduleReadingUpdate();
+}
+
 function revealLinkedSection() {
   const anchor = location.hash.slice(1);
   if (!anchor) return;
@@ -18,56 +197,66 @@ function revealLinkedSection() {
 window.addEventListener('hashchange', revealLinkedSection);
 revealLinkedSection();
 
-const bookingOptions = document.querySelector('#reservation-options');
-const bookingResult = document.querySelector('#booking-result');
-const bookingButtons = [...bookingOptions.querySelectorAll('button')];
-const minutes = (time) => {
-  const [hours, mins] = time.split(':').map(Number);
-  return hours * 60 + mins;
-};
-const busyStart = minutes('10:00');
-const busyEnd = minutes('11:00');
-const bookingDuration = 30;
+{
+  const contact = document.querySelector('#contacto');
+  const form = contact.querySelector('form');
+  const subject = contact.querySelector('#contactSubject');
+  const messageField = contact.querySelector('#contactMessage');
+  const draftLink = contact.querySelector('#contactDraft');
+  const status = contact.querySelector('#contactStatus');
+  const emailLink = contact.querySelector('.contact-email');
+  const copyButton = contact.querySelector('.copy-address');
+  const copyStatus = contact.querySelector('#contactCopyStatus');
+  const topics = {
+    contratar: { subject: 'Proyecto de software', prompt: '¿Qué tienes en mente para el proyecto?' },
+    colaborar: { subject: 'Propuesta de colaboración', prompt: '¿En qué te gustaría que trabajemos juntos?' },
+    consulta: { subject: 'Consulta desde el portafolio', prompt: '¿Qué te gustaría preguntar?' }
+  };
 
-bookingOptions.disabled = false;
-bookingOptions.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-booking]');
-  if (!button) return;
-  const selectedTime = button.dataset.booking;
-  const start = minutes(selectedTime);
-  const overlaps = start < busyEnd && start + bookingDuration > busyStart;
-  bookingButtons.forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
-  bookingResult.dataset.outcome = overlaps ? 'overlap' : 'free';
-  bookingResult.textContent = overlaps
-    ? `Ocupado. La reserva de las ${selectedTime} se cruza con el horario de 10:00 a 11:00.`
-    : `Disponible. A las ${selectedTime} ya terminó la reserva anterior.`;
-});
-
-const contactForm = document.querySelector('#contactForm');
-const contactSubjects = {
-  contratar: 'Oportunidad o proyecto',
-  colaborar: 'Propuesta de colaboración',
-  consulta: 'Consulta desde tu portafolio'
-};
-
-contactForm.querySelector('button').disabled = false;
-contactForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const fields = new FormData(contactForm);
-  const name = fields.get('nombre').trim();
-  const email = fields.get('correo').trim();
-  const message = fields.get('mensaje').trim();
-  const status = document.querySelector('#contactStatus');
-  if (!name || !email || !message) {
-    status.textContent = 'Completa los tres campos antes de continuar.';
-    return;
+  function invalidateDraft() {
+    draftLink.hidden = true;
+    status.textContent = '';
   }
-  const subject = contactSubjects[fields.get('motivo')];
-  const body = `Hola Thomas,\n\n${message}\n\n${name}\n${email}`;
-  status.textContent = 'Revisa el borrador en tu app de correo para enviarlo.';
-  window.location.href = 'mailto:thomasserranojacome@gmail.com?subject=' +
-    encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-});
+
+  contact.querySelector('.contact-topics').addEventListener('change', (event) => {
+    const topic = topics[event.target.value];
+    contact.dataset.topic = event.target.value;
+    subject.textContent = topic.subject;
+    messageField.placeholder = topic.prompt;
+    invalidateDraft();
+  });
+  form.addEventListener('input', invalidateDraft);
+  form.querySelector('button[type="submit"]').disabled = false;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const fields = new FormData(form);
+    const name = fields.get('nombre').trim();
+    const email = fields.get('correo').trim();
+    const message = fields.get('mensaje').trim();
+    if (!name || !email || !message) {
+      status.textContent = 'Completa los tres campos antes de continuar.';
+      return;
+    }
+    const body = `Hola Thomas,\n\n${message}\n\n${name}\n${email}`;
+    draftLink.href = emailLink.href + '?subject=' +
+      encodeURIComponent(topics[fields.get('motivo')].subject) + '&body=' + encodeURIComponent(body);
+    draftLink.hidden = false;
+    status.textContent = 'Borrador listo.';
+    draftLink.focus({ preventScroll: true });
+  });
+
+  if (navigator.clipboard?.writeText) {
+    copyButton.hidden = false;
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(emailLink.textContent.trim());
+        copyStatus.textContent = 'Correo copiado.';
+      } catch {
+        copyStatus.textContent = 'Puedes seleccionar y copiar la dirección.';
+      }
+    });
+  }
+}
 
 
 // TSJ Arcade / Bug Hunt — intentionally simple, accessible vanilla JavaScript.
@@ -171,11 +360,19 @@ renderGame();
   const section = document.querySelector('#terminal');
   if (!form || !field || !log || !section) return;
 
+  const tones = section.querySelector('.terminal-tones');
+  const toneButtons = [...tones.querySelectorAll('button')];
+  tones.hidden = false;
+  toneButtons.forEach((button) => button.addEventListener('click', () => {
+    section.dataset.tone = button.dataset.tone;
+    toneButtons.forEach((choice) => choice.setAttribute('aria-pressed', String(choice === button)));
+  }));
+
   const commands = {
     ayuda: { message: 'Comandos disponibles:\nquien · proyectos · campus · stack · arcade · contacto · github · sorpresa · limpiar' },
     quien: { message: 'Soy Thomas Serrano Jácome. Estudio desarrollo de software en Campuslands y me gusta construir soluciones web, trabajar con datos y seguir aprendiendo.', href: '#sobre-mi', link: 'CONOCER MI PERFIL ↗' },
     proyectos: { message: 'Mis proyectos destacados: Campus Pulse (hackatón), Acme School, Cola Virtual y MatchUp.', href: '#proyectos', link: 'EXPLORAR PROYECTOS ↗' },
-    campus: { message: 'CAMPUS PULSE / HACKATÓN\nAplicación en equipo: mapa de espacios, reservas, recursos, incidencias y herramientas de IA. Mi rol: datos oficiales y pruebas de datos y fechas. El repositorio del equipo es privado.', href: '#proyectos', link: 'VER PROYECTO DESTACADO ↗' },
+    campus: { message: 'CAMPUS PULSE / HACKATÓN\nAplicación en equipo: mapa de espacios, reservas, recursos, incidencias y herramientas de IA. Mi rol: datos oficiales y pruebas de datos y fechas. El repositorio del equipo es privado.', href: '#campus-pulse', link: 'VER CAMPUS PULSE ↗' },
     stack: { message: 'Tecnologías: Java, JavaScript, Python, SQL, HTML/CSS, APIs REST. Estoy aprendiendo Spring Boot y desarrollo backend.', href: '#habilidades', link: 'VER HABILIDADES ↗' },
     arcade: { message: 'Desafío desbloqueado: Bug Hunt. Atrapa cinco ideas y esquiva los bugs. Se juega con WASD, flechas o controles táctiles.', href: '#arcade', link: 'IR A BUG HUNT ↗' },
     contacto: { message: '¿Tienes un proyecto? Escríbeme a thomasserranojacome@gmail.com.', href: 'mailto:thomasserranojacome@gmail.com?subject=Proyecto%20desde%20TSJ%20Terminal', link: 'ENVIAR CORREO ↗' },
@@ -240,7 +437,6 @@ renderGame();
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
-      section.open = true;
       section.scrollIntoView({ block: 'center' });
       field.focus({ preventScroll: true });
     }

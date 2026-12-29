@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f3e9">
+  <meta name="theme-color" content="#13171c">
   <meta name="description" content="Thomas Serrano Jácome, estudiante de desarrollo de software en Bucaramanga. Proyectos de software, datos y web.">
   <meta property="og:title" content="Thomas Serrano Jácome · Portafolio">
   <meta property="og:description" content="Proyectos de software, datos y web desde Bucaramanga.">
@@ -18,39 +18,64 @@
 
       let visitDay = localDay();
       const previousDay = history.state?.portfolioDay;
-      const returningAnotherDay = Boolean(previousDay && previousDay !== visitDay);
+      const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+      const returningVisit = previousDay && (
+        previousDay !== visitDay || navigationType === 'reload' || navigationType === 'back_forward'
+      );
       history.scrollRestoration = 'manual';
 
-      function resetToTop() {
-        history.replaceState({ ...history.state, portfolioDay: visitDay }, '', location.pathname + location.search);
-        window.scrollTo(0, 0);
+      function recordVisit(clearAnchor = false) {
+        const state = { ...history.state, portfolioDay: visitDay };
+        if (clearAnchor && location.hash) {
+          const url = new URL(location.href);
+          url.hash = '';
+          history.replaceState(state, '', url.href);
+          return;
+        }
+        history.replaceState(state, '');
       }
 
-      if (returningAnotherDay) {
-        resetToTop();
-        window.addEventListener('pageshow', () => {
-          window.requestAnimationFrame(() => window.scrollTo(0, 0));
-        }, { once: true });
-      } else {
-        history.replaceState({ ...history.state, portfolioDay: visitDay }, '');
+      function scrollToTop() {
+        window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
       }
-      if (!location.hash) document.documentElement.classList.add('play-entrance');
 
-      function checkDay() {
+      function playEntrance(restart = false) {
+        const root = document.documentElement;
+        if (restart) {
+          root.classList.remove('play-entrance');
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => root.classList.add('play-entrance'));
+          });
+          return;
+        }
+        root.classList.add('play-entrance');
+      }
+
+      recordVisit(returningVisit);
+      if (returningVisit) {
+        scrollToTop();
+        window.addEventListener('pageshow', () => window.requestAnimationFrame(scrollToTop), { once: true });
+      }
+      if (!location.hash) playEntrance();
+
+      function resumeVisit(event) {
         const today = localDay();
-        if (today === visitDay) return;
+        if (today === visitDay && !event?.persisted) return;
         visitDay = today;
-        resetToTop();
+        recordVisit(true);
+        scrollToTop();
+        window.requestAnimationFrame(scrollToTop);
+        playEntrance(true);
       }
 
-      window.addEventListener('pageshow', checkDay);
-      window.addEventListener('focus', checkDay);
+      window.addEventListener('pageshow', resumeVisit);
+      window.addEventListener('focus', resumeVisit);
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) checkDay();
+        if (!document.hidden) resumeVisit();
       });
       window.addEventListener('hashchange', () => {
         history.scrollRestoration = 'manual';
-        history.replaceState({ ...history.state, portfolioDay: visitDay }, '');
+        recordVisit();
       });
     })();
   </script>
@@ -58,12 +83,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261224">
-  <script src="./main.js?v=20261224" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261224-14">
+  <link rel="stylesheet" href="./projects.css?v=20261224-8">
+  <script src="./main.js?v=20261224-12" defer></script>
+  <script src="./projects.js?v=20261224-8" defer></script>
 </head>
 <body>
+  <div class="site-entrance" aria-hidden="true"><span class="entrance-mark">TS<span>.</span></span></div>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <header class="site-header wrap" id="inicio">
+  <header class="site-header wrap">
     <a class="brand" href="#inicio" aria-label="Thomas Serrano, inicio">TS<span>.</span></a>
     <nav aria-label="Navegación principal">
       <a href="#proyectos">Proyectos</a>
@@ -71,20 +99,36 @@
       <a href="#laboratorio">Laboratorio</a>
     </nav>
     <a class="header-contact" href="#contacto">Contacto <span aria-hidden="true">↗</span></a>
+    <span class="reading-progress" aria-hidden="true"></span>
   </header>
 
   <main id="contenido" tabindex="-1">
-    <section class="hero wrap" aria-labelledby="hero-title">
+    <section class="hero wrap" id="inicio" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="mono location">Bucaramanga, Colombia</p>
         <h1 id="hero-title">Thomas<br>Serrano<span aria-hidden="true">.</span><span class="sr-only"> Jácome</span></h1>
-        <p class="hero-intro">Estudio desarrollo de software en Campuslands. Ahora estoy aprendiendo a conectar APIs y bases de datos con Spring Boot.</p>
-        <a class="button button-dark" href="#proyectos">Ver mis proyectos <span aria-hidden="true">↓</span></a>
+        <p class="hero-intro">Desarrollo de software en Campuslands.</p>
+        <a class="button button-primary" href="#proyectos">Ver mis proyectos <span aria-hidden="true">↓</span></a>
       </div>
       <figure class="portrait">
         <img src="./assets/Imagen-Thomas.jpg.jpeg" width="1012" height="848" alt="Retrato de Thomas Serrano Jácome" fetchpriority="high">
-        <figcaption class="mono"><span class="availability-dot" aria-hidden="true"></span> Busco mi primera oportunidad junior</figcaption>
+        <figcaption class="mono">Bucaramanga, Colombia</figcaption>
       </figure>
+      <div class="hero-artifact" id="hero-artifact">
+        <span class="artifact-shadow" aria-hidden="true"></span>
+        <div class="artifact-perspective" aria-hidden="true">
+          <div class="artifact-float">
+            <div class="artifact-cube">
+              <span class="artifact-face artifact-front">TS<span>.</span></span>
+              <span class="artifact-face artifact-back"><i></i></span>
+              <span class="artifact-face artifact-right"><i></i></span>
+              <span class="artifact-face artifact-left"><i></i></span>
+              <span class="artifact-face artifact-top"><i></i></span>
+              <span class="artifact-face artifact-bottom"></span>
+            </div>
+          </div>
+        </div>
+        <button class="artifact-control" type="button" aria-label="Pausar figura 3D" title="Pausar figura 3D" hidden><span aria-hidden="true">Ⅱ</span></button>
+      </div>
     </section>
 
     <section class="work wrap" id="proyectos" aria-labelledby="work-title">
@@ -92,107 +136,206 @@
         <h2 id="work-title">Proyectos</h2>
         <a href="https://github.com/ThomasSerranoJacome?tab=repositories">Todos en GitHub <span aria-hidden="true">↗</span></a>
       </header>
-      <article class="feature" aria-labelledby="campus-title">
-        <div class="feature-copy">
-          <p class="mono feature-meta">Hackatón de Campuslands</p>
-          <h3 id="campus-title">Campus<br>Pulse<span>.</span></h3>
-          <p>Una app para organizar espacios y reservas. Trabajé con los datos oficiales y probé escenarios de datos y fechas.</p>
-          <details class="feature-details">
-            <summary>Mi aporte al equipo</summary>
-            <p>El equipo construyó el mapa, las reservas y la gestión de recursos e incidencias. Mi parte estuvo en los datos y en las pruebas. El repositorio del equipo es privado.</p>
-          </details>
+      <div class="project-explorer">
+        <div class="project-tabs" id="project-tabs" role="tablist" aria-label="Proyectos seleccionados" aria-orientation="horizontal" hidden>
+          <button type="button" role="tab" id="tab-campus" aria-controls="campus-pulse" aria-selected="true">
+            <span class="project-cover cover-campus" aria-hidden="true"><span class="cover-timeline"><i></i><i></i><i></i></span></span>
+            <strong>Campus Pulse</strong>
+          </button>
+          <button type="button" role="tab" id="tab-acme" aria-controls="acme-school" aria-selected="false" tabindex="-1">
+            <span class="project-cover cover-acme" aria-hidden="true"><span class="cover-paper"><i></i><i></i><i></i></span></span>
+            <strong>Acme School</strong>
+          </button>
+          <button type="button" role="tab" id="tab-cola" aria-controls="cola-virtual" aria-selected="false" tabindex="-1">
+            <span class="project-cover cover-cola" aria-hidden="true"><span class="cover-ticket">A–14</span></span>
+            <strong>Cola Virtual</strong>
+          </button>
+          <button type="button" role="tab" id="tab-matchup" aria-controls="matchup" aria-selected="false" tabindex="-1">
+            <span class="project-cover cover-matchup" aria-hidden="true"><img src="./assets/matchup-logo.jpg" alt="" width="360" height="240" decoding="async"></span>
+            <strong>MatchUp</strong>
+          </button>
         </div>
-        <div class="reservation-demo">
-          <div class="demo-top mono"><span>Prueba de reservas</span><span>Datos de ejemplo</span></div>
-          <h4 id="reservation-title">¿Qué hora está libre?</h4>
-          <p id="reservation-instructions">Elige el inicio de una reserva de 30 minutos.</p>
-          <div class="schedule" aria-label="Horario ocupado de diez a once de la mañana">
-            <span class="slot slot-open">09:30</span>
-            <span class="slot slot-occupied">10:00–11:00 <small>Ocupado</small></span>
-            <span class="slot slot-open">11:00</span>
-          </div>
-          <fieldset id="reservation-options" class="booking-options" disabled aria-labelledby="reservation-title" aria-describedby="reservation-instructions">
-            <button type="button" data-booking="09:45" aria-pressed="false">09:45</button>
-            <button type="button" data-booking="10:30" aria-pressed="false">10:30</button>
-            <button type="button" data-booking="11:00" aria-pressed="false">11:00</button>
-          </fieldset>
-          <p class="booking-result" id="booking-result" role="status"></p>
-          <noscript><p>09:45 y 10:30 se cruzan con la reserva existente. A las 11:00 ya terminó.</p></noscript>
+        <div class="project-stage">
+          <article class="project-panel" id="campus-pulse" aria-labelledby="campus-title">
+            <header class="project-panel-head">
+              <div><h3 id="campus-title">Campus Pulse</h3><p>Aporté datos oficiales y probé escenarios de fechas.</p></div>
+            </header>
+            <div class="project-demo reservation-demo">
+              <div class="demo-heading">
+                <h4 id="reservation-title">Prueba una reserva</h4>
+                <span class="mono">Horarios de ejemplo</span>
+              </div>
+              <p id="reservation-instructions">Elige cuándo empieza tu reserva de 30 min.</p>
+              <div class="schedule" id="reservation-schedule">
+                <div class="schedule-labels mono" aria-hidden="true"><span>09:30</span><span>10:00</span><span>10:30</span><span>11:00</span><span>11:30</span></div>
+                <div class="schedule-track" aria-hidden="true"><span class="schedule-busy">Ocupado</span><span class="schedule-attempt"></span></div>
+                <p class="sr-only">Hay una reserva de 10:00 a 11:00.</p>
+              </div>
+              <fieldset id="reservation-options" class="demo-controls" disabled aria-labelledby="reservation-title" aria-describedby="reservation-instructions">
+                <button type="button" data-booking="09:45" aria-pressed="false">09:45</button>
+                <button type="button" data-booking="10:30" aria-pressed="false">10:30</button>
+                <button type="button" data-booking="11:00" aria-pressed="false">11:00</button>
+              </fieldset>
+              <p class="demo-result" id="booking-result" role="status"></p>
+              <noscript><p>09:45 y 10:30 se cruzan. A las 11:00 la reserva anterior terminó.</p></noscript>
+            </div>
+          </article>
+          <article class="project-panel" id="acme-school" aria-labelledby="acme-title">
+            <header class="project-panel-head">
+              <div><h3 id="acme-title">Acme School</h3><p>Trabajé en la gestión de usuarios y exámenes.</p></div>
+              <a href="https://github.com/ThomasSerranoJacome/ProyectoAcmeschool_JavaScript_Ca-izares_Serrano_Carvajal" aria-label="Ver el código de Acme School">Código <span aria-hidden="true">↗</span></a>
+            </header>
+            <div class="project-demo">
+              <div class="demo-heading"><h4>Gestiona un examen</h4><span class="mono">Simulación</span></div>
+              <div class="exam-preview">
+                <div><span class="mono">JavaScript</span><strong>Examen de práctica</strong></div>
+                <span id="exam-status" class="exam-status mono" role="status">Borrador</span>
+              </div>
+              <div class="demo-controls"><button type="button" id="exam-publish" disabled>Publicar examen</button></div>
+            </div>
+          </article>
+          <article class="project-panel" id="cola-virtual" aria-labelledby="cola-title">
+            <header class="project-panel-head">
+              <div><h3 id="cola-title">Cola Virtual</h3><p>Pide un turno y sigue su estado desde la web.</p></div>
+              <a href="https://github.com/ThomasSerranoJacome/n8n-workflow" aria-label="Ver el código de Cola Virtual">Código <span aria-hidden="true">↗</span></a>
+            </header>
+            <div class="project-demo">
+              <div class="demo-heading"><h4>Prueba la fila</h4><span class="mono">Simulación</span></div>
+              <dl class="queue-display" aria-live="polite">
+                <div><dt class="mono">En atención</dt><dd id="queue-current">A-12</dd></div>
+                <div><dt class="mono">Tu turno</dt><dd id="queue-ticket">—</dd></div>
+              </dl>
+              <div class="demo-controls">
+                <button type="button" id="queue-request" disabled>Pedir turno</button>
+                <button type="button" id="queue-next" aria-disabled="true" disabled>Siguiente turno</button>
+              </div>
+              <p class="demo-result" id="queue-result" role="status"></p>
+            </div>
+          </article>
+          <article class="project-panel" id="matchup" aria-labelledby="matchup-title">
+            <header class="project-panel-head">
+              <div><h3 id="matchup-title">MatchUp</h3><p>Catálogo web de camisetas de fútbol.</p></div>
+              <a href="https://github.com/ThomasSerranoJacome/MatchUp-Pagina-Web-" aria-label="Ver el código de MatchUp">Código <span aria-hidden="true">↗</span></a>
+            </header>
+            <div class="project-demo">
+              <div class="demo-heading catalog-heading"><h4>Explora el catálogo</h4><img src="./assets/matchup-logo.jpg" alt="Logo de MatchUp" width="360" height="240" loading="lazy" decoding="async"></div>
+              <fieldset class="demo-controls catalog-controls" id="catalog-filters" aria-label="Filtrar por liga" disabled>
+                <button type="button" data-catalog="all" aria-pressed="true">Todas</button>
+                <button type="button" data-catalog="laliga" aria-pressed="false">La Liga</button>
+                <button type="button" data-catalog="premier" aria-pressed="false">Premier</button>
+              </fieldset>
+              <ul class="catalog-grid" id="catalog-grid">
+                <li data-league="laliga"><span class="catalog-swatch madrid" aria-hidden="true"></span><strong>Real Madrid</strong></li>
+                <li data-league="premier"><span class="catalog-swatch city" aria-hidden="true"></span><strong>Manchester City</strong></li>
+                <li data-league="laliga"><span class="catalog-swatch barcelona" aria-hidden="true"></span><strong>Barcelona</strong></li>
+              </ul>
+              <p class="sr-only" id="catalog-result" role="status"></p>
+            </div>
+          </article>
         </div>
-      </article>
-
-      <div class="project-list">
-        <article class="project-row">
-          <div class="project-mark mark-acme" aria-hidden="true">A<span>↗</span></div>
-          <div class="project-copy">
-            <h3>Acme School</h3>
-            <p>Trabajé en la gestión de usuarios y exámenes de una plataforma educativa.</p>
-          </div>
-          <a href="https://github.com/ThomasSerranoJacome/ProyectoAcmeschool_JavaScript_Ca-izares_Serrano_Carvajal" aria-label="Ver el código de Acme School">Código <span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="project-row">
-          <div class="project-mark mark-queue" aria-hidden="true">#<span>01</span></div>
-          <div class="project-copy">
-            <h3>Cola Virtual</h3>
-            <p>Una interfaz para pedir un turno, consultar su estado y administrar la cola.</p>
-          </div>
-          <a href="https://github.com/ThomasSerranoJacome/n8n-workflow" aria-label="Ver el código de Cola Virtual">Código <span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="project-row">
-          <div class="project-mark mark-matchup" aria-hidden="true">M<span>U</span></div>
-          <div class="project-copy">
-            <h3>MatchUp</h3>
-            <p>Un catálogo de camisetas de fútbol que funciona en móvil y escritorio.</p>
-          </div>
-          <a href="https://github.com/ThomasSerranoJacome/MatchUp-Pagina-Web-" aria-label="Ver el código de MatchUp">Código <span aria-hidden="true">↗</span></a>
-        </article>
       </div>
     </section>
 
     <section class="about wrap" id="sobre-mi" aria-labelledby="about-title">
-      <h2 id="about-title">Sobre mí</h2>
-      <div class="about-copy">
-        <p>Fuera del código, me gusta ir al gym, jugar fútbol y todo lo que tenga que ver con motos. Para programar, prefiero mi cuarto a oscuras y mis dos monitores.</p>
-        <a href="./setup.html">Explorar mi setup <span aria-hidden="true">↗</span></a>
-        <details class="disclosure" id="habilidades">
-          <summary>Herramientas que uso</summary>
-          <dl>
-            <div><dt>Web</dt><dd>JavaScript, HTML y CSS</dd></div>
-            <div><dt>Backend y datos</dt><dd>Java, Spring Boot en aprendizaje, MySQL y PostgreSQL</dd></div>
-            <div><dt>Flujo de trabajo</dt><dd>Git, GitHub y Scrum</dd></div>
-          </dl>
-        </details>
+      <div class="profile-runway">
+        <div class="profile-deck">
+          <header class="section-heading"><h2 id="about-title">Sobre mí</h2></header>
+          <div class="profile-layout">
+            <div class="profile-visual">
+              <div class="workbench-viewport">
+                <div class="workbench" id="workbench-scene" data-stage="0" data-light="cool" aria-hidden="true">
+                  <img class="workbench-room" src="./assets/cuarto-noche.jpg" alt="" width="1140" height="760" loading="lazy" decoding="async">
+                  <span class="workbench-glow workbench-glow-cool"></span>
+                  <span class="workbench-glow workbench-glow-warm"></span>
+                  <div class="workbench-overlay">
+                    <div class="workbench-track"><span></span><span></span><span></span></div>
+                    <div class="workbench-monitors">
+                      <div class="workbench-screen workbench-code">
+                        <span class="mono">Backend</span>
+                        <div><i></i><i></i><i></i><i></i></div>
+                      </div>
+                      <div class="workbench-screen workbench-data">
+                        <span class="mono">Datos / QA</span>
+                        <div><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="profile-controls">
+                <div class="profile-picker" role="group" aria-label="Recorrer el escritorio" hidden>
+                  <button type="button" aria-controls="perfil-backend" aria-pressed="true">Backend</button>
+                  <button type="button" aria-controls="habilidades" aria-pressed="false">Datos</button>
+                  <button type="button" aria-controls="perfil-pruebas" aria-pressed="false">Pruebas</button>
+                </div>
+                <button class="workbench-light" type="button" aria-pressed="false" hidden><span class="light-dot" aria-hidden="true"></span> Luz cálida</button>
+              </div>
+            </div>
+            <ol class="profile-stages">
+              <li class="profile-stage" id="perfil-backend">
+                <h3>Backend</h3>
+                <p>Practico APIs con Java y Spring Boot.</p>
+                <a href="https://github.com/ThomasSerranoJacome/CampusTech_hub">Ver CampusTech <span aria-hidden="true">↗</span></a>
+              </li>
+              <li class="profile-stage" id="habilidades">
+                <h3>Datos</h3>
+                <p>Trabajo con PostgreSQL y MySQL.</p>
+              </li>
+              <li class="profile-stage" id="perfil-pruebas">
+                <h3>Pruebas en equipo</h3>
+                <p>En Campus Pulse aporté datos y probé escenarios de fechas.</p>
+                <a href="#campus-pulse">Probar la demo <span aria-hidden="true">↑</span></a>
+              </li>
+            </ol>
+          </div>
+          <div class="profile-offline"><p>Fuera del código, fútbol, motos y gym.</p><a href="./setup.html">Explorar mi setup <span aria-hidden="true">↗</span></a></div>
+        </div>
       </div>
     </section>
 
     <section class="lab wrap" id="laboratorio" aria-labelledby="lab-title">
       <header class="section-heading"><h2 id="lab-title">Laboratorio</h2></header>
-      <details class="disclosure" id="terminal">
-        <summary>Terminal interactiva</summary>
-        <div class="terminal-window">
-          <div id="terminalLog" class="terminal-body" role="log" aria-label="Respuestas de la terminal" aria-live="polite">
-            <p>Escribe <strong>ayuda</strong> para ver los comandos.</p>
+      <section class="terminal-console" id="terminal" aria-labelledby="terminal-title" data-tone="phosphor">
+        <img class="terminal-scenery" src="./assets/laboratorio-noche.jpg" alt="" width="1140" height="760" loading="lazy" decoding="async">
+        <div class="terminal-ambient" aria-hidden="true"></div>
+        <div class="terminal-hardware">
+          <div class="terminal-bezel">
+            <h3 id="terminal-title" class="mono"><span class="terminal-led" aria-hidden="true"></span> Terminal interactiva</h3>
+            <div class="terminal-tones" role="group" aria-label="Color del monitor" hidden>
+              <button type="button" data-tone="phosphor" aria-label="Verde fósforo" title="Verde fósforo" aria-pressed="true"></button>
+              <button type="button" data-tone="amber" aria-label="Ámbar" title="Ámbar" aria-pressed="false"></button>
+              <button type="button" data-tone="ice" aria-label="Azul hielo" title="Azul hielo" aria-pressed="false"></button>
+            </div>
           </div>
-          <form class="terminal-form" id="terminalForm" autocomplete="off">
-            <label for="terminalInput" class="sr-only">Comando de la terminal</label>
-            <span aria-hidden="true">$</span>
-            <input type="text" id="terminalInput" maxlength="48" spellcheck="false" autocapitalize="off" placeholder="ayuda">
-            <button type="submit" disabled>Ejecutar</button>
-          </form>
-          <div class="terminal-quick" aria-label="Comandos rápidos">
-            <button type="button" data-terminal-command="proyectos" disabled>proyectos</button>
-            <button type="button" data-terminal-command="stack" disabled>stack</button>
-            <button type="button" data-terminal-command="arcade" disabled>arcade</button>
+          <div class="terminal-window">
+            <div id="terminalLog" class="terminal-body" role="log" aria-label="Respuestas de la terminal" aria-live="polite">
+              <p>Escribe <strong>ayuda</strong> para ver los comandos.</p>
+            </div>
+            <form class="terminal-form" id="terminalForm" autocomplete="off">
+              <label for="terminalInput" class="sr-only">Comando de la terminal</label>
+              <span class="terminal-prompt" aria-hidden="true">$</span>
+              <input type="text" id="terminalInput" maxlength="48" spellcheck="false" autocapitalize="off" placeholder="ayuda">
+              <button type="submit" disabled>Ejecutar</button>
+            </form>
+            <div class="terminal-quick" role="group" aria-label="Comandos rápidos">
+              <button type="button" data-terminal-command="ayuda" disabled>ayuda</button>
+              <button type="button" data-terminal-command="proyectos" disabled>proyectos</button>
+              <button type="button" data-terminal-command="stack" disabled>stack</button>
+              <button type="button" data-terminal-command="arcade" disabled>arcade</button>
+              <button type="button" data-terminal-command="limpiar" disabled>limpiar</button>
+            </div>
           </div>
         </div>
-      </details>
+        <div class="terminal-stand" aria-hidden="true"></div>
+        <div class="terminal-keyboard" aria-hidden="true"></div>
+      </section>
       <details class="disclosure" id="arcade">
         <summary>Bug Hunt</summary>
         <div class="game-shell">
           <div class="game-info">
             <p>Recoge 5 ideas ✦ y evita los bugs ✕ con las flechas, WASD o los botones.</p>
             <div class="game-stats mono"><span>Ideas <strong id="scoreValue">0/5</strong></span><span>Vidas <strong id="livesValue">♥♥♥</strong></span></div>
-            <button id="startGame" class="button button-dark" type="button" disabled>Iniciar juego</button>
+            <button id="startGame" class="button button-primary" type="button" disabled>Iniciar juego</button>
             <p id="gameMessage" role="status"></p>
           </div>
           <div class="game-main">
@@ -213,28 +356,35 @@
 
     <section class="contact" id="contacto" aria-labelledby="contact-title">
       <div class="wrap contact-layout">
-        <div id="servicios">
+        <div id="servicios" class="contact-intro">
           <h2 id="contact-title">Hablemos.</h2>
-          <p>Me interesan los proyectos web, el backend y mi primera oportunidad junior.</p>
-          <a class="button button-dark" href="mailto:thomasserranojacome@gmail.com">Escríbeme <span aria-hidden="true">↗</span></a>
+          <fieldset class="contact-topics">
+            <legend>Elige un tema</legend>
+            <label><input form="contactForm" type="radio" name="motivo" value="contratar" checked><span>Proyecto</span></label>
+            <label><input form="contactForm" type="radio" name="motivo" value="colaborar"><span>Colaboración</span></label>
+            <label><input form="contactForm" type="radio" name="motivo" value="consulta"><span>Consulta</span></label>
+          </fieldset>
+          <div class="contact-address">
+            <a class="contact-email" href="mailto:thomasserranojacome@gmail.com">thomasserranojacome@gmail.com</a>
+            <button class="copy-address" type="button" hidden>Copiar correo</button>
+            <p id="contactCopyStatus" role="status"></p>
+          </div>
         </div>
-        <details class="disclosure" id="contactPanel">
-          <summary>Preparar un correo</summary>
+        <div class="contact-panel" id="contactPanel">
           <form class="contact-form" id="contactForm">
-            <label>Motivo
-              <select id="contactKind" name="motivo">
-                <option value="contratar">Oportunidad o proyecto</option>
-                <option value="colaborar">Colaboración</option>
-                <option value="consulta">Consulta</option>
-              </select>
-            </label>
-            <label>Tu nombre <input id="contactName" type="text" maxlength="90" name="nombre" autocomplete="name" required></label>
-            <label>Tu correo <input id="contactEmail" type="email" maxlength="160" name="correo" autocomplete="email" required></label>
-            <label>Mensaje <textarea id="contactMessage" name="mensaje" rows="4" maxlength="1800" required></textarea></label>
-            <button class="button button-dark" type="submit" disabled>Abrir mi app de correo <span aria-hidden="true">↗</span></button>
+            <div class="contact-subject"><span class="mono">Asunto</span> <strong id="contactSubject">Proyecto de software</strong></div>
+            <div class="contact-fields">
+              <label>Tu nombre <input id="contactName" type="text" maxlength="90" name="nombre" autocomplete="name" required></label>
+              <label>Tu correo <input id="contactEmail" type="email" maxlength="160" name="correo" autocomplete="email" required></label>
+            </div>
+            <label>Mensaje <textarea id="contactMessage" name="mensaje" rows="4" maxlength="1800" placeholder="¿Qué tienes en mente para el proyecto?" required></textarea></label>
+            <div class="contact-actions">
+              <button class="button button-primary" type="submit" disabled>Preparar borrador</button>
+              <a class="button contact-open" id="contactDraft" href="mailto:thomasserranojacome@gmail.com" hidden>Abrir correo <span aria-hidden="true">↗</span></a>
+            </div>
             <p id="contactStatus" role="status"></p>
           </form>
-        </details>
+        </div>
       </div>
     </section>
   </main>
